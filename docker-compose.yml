@@ -1,0 +1,114 @@
+name: habit-tracker-original
+
+x-java: &java
+  restart: unless-stopped
+  networks: [app-net]
+  healthcheck:
+    test:
+      - CMD
+      - bash
+      - -ec
+      - >-
+        exec 3<>/dev/tcp/127.0.0.1/$$PORT;
+        printf 'GET /health HTTP/1.0\r\n\r\n' >&3;
+        read -r status <&3;
+        cat <&3 >/dev/null;
+        [[ "$$status" == *' 200 '* ]]
+    interval: 5s
+    timeout: 3s
+    retries: 12
+    start_period: 5s
+
+x-database: &database
+  JDBC_URL: jdbc:postgresql://db:5432/habits?connectTimeout=3
+  POSTGRES_USER: postgres
+  POSTGRES_PASSWORD_FILE: /run/secrets/db-password
+
+services:
+  gateway:
+    <<: *java
+    build:
+      context: .
+      dockerfile: services/gateway/Dockerfile
+      target: runtime
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
+    environment:
+      PORT: "8080"
+      PROFILES_URL: http://profiles:8081
+      HABITS_URL: http://habits:8082
+    depends_on:
+      profiles:
+        condition: service_healthy
+      habits:
+        condition: service_healthy
+
+  profiles:
+    <<: *java
+    build:
+      context: .
+      dockerfile: services/profiles/Dockerfile
+      target: runtime
+    environment:
+      <<: *database
+      PORT: "8081"
+    depends_on:
+      db:
+        condition: service_healthy
+    secrets: [db-password]
+
+  habits:
+    <<: *java
+    build:
+      context: .
+      dockerfile: services/habits/Dockerfile
+      target: runtime
+    environment:
+      <<: *database
+      PORT: "8082"
+      PROFILES_URL: http://profiles:8081
+      ACTIVITY_URL: http://activity:8083
+    depends_on:
+      db:
+        condition: service_healthy
+      profiles:
+        condition: service_healthy
+      activity:
+        condition: service_healthy
+    secrets: [db-password]
+
+  activity:
+    <<: *java
+    build:
+      context: .
+      dockerfile: services/activity/Dockerfile
+      target: runtime
+    environment:
+      PORT: "8083"
+
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: habits
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/db-password
+    secrets: [db-password]
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "habits"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks: [app-net]
+
+networks:
+  app-net:
+
+volumes:
+  db_data:
+
+secrets:
+  db-password:
+    file: ./db-password.txt

@@ -1,134 +1,62 @@
 # Трекер привычек
 
-Проект для учёта ежедневных привычек. В этой работе добавлено простое API
-на Java, упакованное в Docker-контейнер.
+Трекер помогает вести список ежедневных привычек, отмечать выполнение и видеть прогресс за неделю. Для каждой привычки видна лучшая серия подряд. Этот сайт продолжает [таблицу привычек](habits.md) и [план API](api-plan.md) из первых практик.
 
-Статус: API работает в Docker (v0.3.0)
+## Запуск
 
-## Структура проекта
+В PowerShell из корня репозитория. Нужен запущенный Docker Desktop или Docker Engine с Compose.
 
-| Файл | Назначение |
-|---|---|
-| App.java | исходный код API |
-| Dockerfile | инструкция сборки Docker-образа |
-| .dockerignore | файлы, которые не попадают в образ |
-| habits.md | таблица трекера привычек |
-| evidence/ | результаты проверки (docker ps, ответ API, docker logs) |
-
-## Эндпоинты
-
-| Метод | Путь | Описание |
-|---|---|---|
-| GET | /health | проверка работоспособности |
-| GET | /habits | список привычек |
-
-## Запуск без Docker
-
-```
-javac App.java
-java App
+```powershell
+if (!(Test-Path db-password.txt)) {
+    [IO.File]::WriteAllText((Join-Path $PWD 'db-password.txt'), [guid]::NewGuid().ToString('N'))
+}
+docker compose up --build -d --wait
+docker compose ps
 ```
 
-После запуска API доступно по адресу http://localhost:8080/habits
+Откройте [http://localhost:8080](http://localhost:8080/). Если порт занят, задайте `$env:WEB_PORT = '8086'` перед запуском. На компьютере, где проект проверялся в WSL, он доступен на порту 8086, заданном в локальном `.env`. В этом окружении команды Docker можно вызывать через `wsl -d HabitTrackerDocker -- docker compose ps`.
 
-## Сборка Docker-образа
+Нажмите **Новая привычка**, введите имя профиля и название, затем отметьте выполнение. Повторный клик снимает отметку. Кнопки над таблицей переключают недели. Лучшая серия считается за всё время по последовательным дням с отметками. Браузер запоминает идентификатор учебного профиля.
 
-```
-docker build -t habit-tracker .
-```
-
-## Запуск контейнера
-
-```
-docker run -d --name habit-tracker-api -p 8080:8080 habit-tracker
-```
-
-## Проверка
-
-Работающий контейнер:
-
-```
-docker ps
-```
-
-Ответ API:
-
-```
-curl http://localhost:8080/health
-curl http://localhost:8080/habits
-```
-
-Логи контейнера:
-
-```
-docker logs habit-tracker-api
-```
-
-Содержимое контейнера:
-
-```
-docker exec habit-tracker-api ls -la /app
-```
-
-## Остановка и удаление контейнера
-
-```
-docker stop habit-tracker-api
-docker rm habit-tracker-api
-```
-
-## Результаты проверки
-
-- Вывод docker ps: [evidence/docker-ps.txt](evidence/docker-ps.txt)
-- Ответ API: [evidence/api-response.txt](evidence/api-response.txt)
-- Вывод docker logs: [evidence/docker-logs.txt](evidence/docker-logs.txt)
-
-Скриншоты:
-
-![docker ps](evidence/docker-ps.png)
-![Ответ API](evidence/api-response.png)
-![docker logs](evidence/docker-logs.png)
-
-## Прошлая работа
-
-- Описание конфликта слияния: [git-conflict.md](git-conflict.md)
-
-## Запуск через Docker Compose
-
-Проект состоит из двух сервисов: `server` (Java API) и `db` (PostgreSQL).
-Данные БД хранятся в томе `db-data`, пароль передаётся через секрет.
-
-Перед запуском создайте файл `db-password.txt` с паролем для БД
-(в репозитории его нет, он исключён через .gitignore).
-
-Сборка и запуск:
-
-```
-docker compose up --build
-```
-
-Проверка:
-
-```
-docker ps
-curl http://localhost:8080/health
-curl http://localhost:8080/habits
-docker compose logs
-```
-
-Остановка:
-
-```
+```powershell
+docker compose logs --tail 20 habits activity
 docker compose stop
 ```
 
-Результаты проверки:
+Пароль БД читается из Compose secret. Файл `db-password.txt` исключён из Git. Внутренние API и порт PostgreSQL доступны в сети Compose, а сайт публикуется для локального браузера. Команда `docker compose down` оставляет данные в томе `db_data`.
 
-- [docker ps](evidence-compose/docker-ps.txt)
-- [ответ API](evidence-compose/api-response.txt)
-- [логи](evidence-compose/compose-logs.txt)
+## Сервисы
 
-![docker ps](evidence-compose/docker-ps.png)
-![ответ API](evidence-compose/api-response.png)
-![логи](evidence-compose/compose-logs.png)
-![Docker Desktop](evidence-compose/docker-desktop.png)
+| Сервис | Что делает |
+|---|---|
+| `gateway` | Отдаёт сайт и направляет HTTP-запросы к профилям и привычкам |
+| `profiles` | Создаёт и читает профили |
+| `habits` | Записывает привычки и отметки в PostgreSQL, считает лучшую серию |
+| `activity` | Принимает события о создании привычки и изменении отметок, пишет их в журнал |
+| `db` | PostgreSQL из образа `postgres:16`, база `habits` и том `db_data` |
+
+Перед созданием привычки Habits проверяет профиль по HTTP. После записи он отправляет событие в Activity. Profiles и Habits работают с одной PostgreSQL через JDBC. У каждого Java-сервиса свой двухэтапный Dockerfile. Maven собирает приложение, затем образ Java запускает собранный JAR. Сайт использует HTML, CSS и JavaScript.
+
+Три уровня C4 представлены в [редактируемой схеме diagrams.net](docs/architecture.drawio) и [экспорте PNG](docs/architecture.png).
+
+## Проверка и материалы для защиты
+
+[Проверочные кейсы](docs/cases.md) · [Маршруты и команды curl](api.md) · [Результаты запуска и скриншоты](docs/verification.md)
+
+Сценарий на curl проверяет обычные запросы, граничные случаи, журнал Activity и сохранение данных.
+
+```powershell
+./docs/check-api.ps1 -Recreate
+```
+
+## Этапы по лекциям
+
+| Тег | Практика |
+|---|---|
+| `lecture-1` | Git и GitHub, [граф веток](git-network.png) и [разрешение конфликта](git-conflict.md) |
+| `lecture-2-docker` | Java API в отдельном Docker-контейнере, [скриншоты и вывод команд](evidence/) |
+| `lecture-4-compose` | Java-контейнер и PostgreSQL, [скриншоты и вывод Compose](evidence-compose/) |
+| `lecture-5-c4` | Диаграммы Context, Container и Component |
+| `v1.0.0` | Сайт, Gateway, три микросервиса, PostgreSQL и проверочные сценарии |
+
+Файлы ранней практики Compose доступны в [labs/lecture-4](labs/lecture-4/). Прежний `GET /habits` возвращает исходный демонстрационный список. Сайт использует `/api/habits` и сохраняет отметки профиля в PostgreSQL.

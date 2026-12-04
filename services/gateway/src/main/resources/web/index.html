@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Трекер ежедневных привычек и прогресса за неделю">
+  <title>Трекер привычек</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#overview" aria-label="Трекер привычек, начало страницы"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Привычки</a>
+    <nav aria-label="Разделы трекера">
+      <a href="#overview" class="selected"><span aria-hidden="true">◉</span> Обзор</a>
+      <a href="#habits"><span aria-hidden="true">☷</span> Мои привычки</a>
+    </nav>
+    <div class="profile"><span class="avatar" id="avatar" aria-hidden="true">○</span><div><strong id="profile-name">Мой профиль</strong><small>Трекер привычек</small></div></div>
+  </aside>
+  <main>
+    <header id="overview" class="page-header">
+      <div>
+        <p class="date-label" id="today-label"></p>
+          <h1>Трекер привычек</h1>
+      </div>
+      <button class="primary" type="button" data-add><span aria-hidden="true">+</span> Новая привычка</button>
+    </header>
+
+    <section class="summary" aria-label="Прогресс">
+      <div class="progress-card">
+        <p class="progress-caption">Прогресс за неделю</p>
+        <p class="progress-value" id="percent">0<span>%</span></p>
+        <progress id="progress" value="0" max="100" aria-label="Доля выполненных отметок на выбранной неделе"></progress>
+        <p class="progress-detail" id="progress-detail">Добавьте первую привычку, чтобы начать.</p>
+      </div>
+      <div class="stat-stack">
+        <article class="stat">
+          <span class="stat-mark" aria-hidden="true">✓</span>
+          <div><p>Отметок за неделю</p><strong id="week-count">0</strong></div>
+        </article>
+        <article class="stat">
+          <span class="stat-mark purple" aria-hidden="true">◷</span>
+          <div><p>Выполнено сегодня</p><strong id="day-count">0 из 0</strong></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="habits" id="habits" aria-labelledby="habits-heading">
+      <div class="habits-header">
+        <div>
+          <h2 id="habits-heading">Отметки по дням</h2>
+          <p id="week-label"></p>
+        </div>
+        <div class="week-controls" role="group" aria-label="Выбор недели">
+          <button type="button" id="previous" class="icon" aria-label="Предыдущая неделя">‹</button>
+          <button type="button" id="current" class="secondary">Сегодня</button>
+          <button type="button" id="next" class="icon" aria-label="Следующая неделя">›</button>
+        </div>
+      </div>
+      <p class="error" id="page-error" role="alert" hidden></p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr id="day-headings"><th class="habit-heading" scope="col">Привычка</th></tr></thead>
+          <tbody id="habit-rows"></tbody>
+        </table>
+      </div>
+      <div id="empty" class="empty">
+        <span class="empty-mark" aria-hidden="true">✓</span>
+        <h3>Здесь появятся ваши привычки</h3>
+        <p>Добавьте привычку, затем отмечайте дни, когда её выполнили.</p>
+        <button class="secondary" type="button" data-add>Добавить привычку</button>
+      </div>
+    </section>
+    <p class="visually-hidden" id="announcement" role="status"></p>
+  </main>
+
+  <dialog id="habit-dialog" aria-labelledby="dialog-title">
+    <form id="habit-form">
+      <div class="dialog-header">
+        <h2 id="dialog-title">Новая привычка</h2>
+        <button type="button" class="icon" id="dialog-close" aria-label="Закрыть">×</button>
+      </div>
+      <label id="name-field">Имя
+        <input id="name-input" type="text" maxlength="60" placeholder="Например, Игорь" autocomplete="given-name">
+      </label>
+      <label>Название привычки
+        <input id="title-input" type="text" maxlength="80" placeholder="Например, читать 20 минут" required>
+      </label>
+      <fieldset>
+        <legend>Цвет</legend>
+        <label class="color"><input type="radio" name="color" value="green" checked><span class="swatch green" title="Зелёный"><span class="visually-hidden">Зелёный</span></span></label>
+        <label class="color"><input type="radio" name="color" value="purple"><span class="swatch purple" title="Сиреневый"><span class="visually-hidden">Сиреневый</span></span></label>
+        <label class="color"><input type="radio" name="color" value="orange"><span class="swatch orange" title="Оранжевый"><span class="visually-hidden">Оранжевый</span></span></label>
+        <label class="color"><input type="radio" name="color" value="blue"><span class="swatch blue" title="Голубой"><span class="visually-hidden">Голубой</span></span></label>
+      </fieldset>
+      <p class="error" id="form-error" role="alert" hidden></p>
+      <button type="submit" class="primary" id="save">Сохранить</button>
+    </form>
+  </dialog>
+</body>
+</html>
