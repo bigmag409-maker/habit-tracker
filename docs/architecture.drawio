@@ -45,7 +45,7 @@
         <mxCell id="activity" value="&lt;b&gt;Activity Service&lt;/b&gt;&lt;br/&gt;Java HTTP · журнал событий" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcebe1;strokeColor=#aac5b9;fontColor=#182a24;fontSize=18;" vertex="1" parent="1">
           <mxGeometry x="605" y="437" width="240" height="98" as="geometry" />
         </mxCell>
-        <mxCell id="db" value="&lt;b&gt;PostgreSQL 16&lt;/b&gt;&lt;br/&gt;Одна база app&lt;br/&gt;Данные в томе db_data" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e5edf7;strokeColor=#aac5b9;fontColor=#182a24;fontSize=18;" vertex="1" parent="1">
+        <mxCell id="db" value="&lt;b&gt;PostgreSQL 16&lt;/b&gt;&lt;br/&gt;Одна база habits&lt;br/&gt;Данные в томе db_data" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e5edf7;strokeColor=#aac5b9;fontColor=#182a24;fontSize=18;" vertex="1" parent="1">
           <mxGeometry x="994" y="207" width="240" height="131" as="geometry" />
         </mxCell>
         <mxCell id="edge0" edge="1" parent="1" source="web" target="gateway" value="HTTP" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#54776a;fontSize=14;labelBackgroundColor=#ffffff;">
